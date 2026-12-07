@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Legends of Five Worlds</title>
+<meta name="theme-color" content="#15382b">
+<meta name="description" content="Explore five fantasy worlds in Legends of Five Worlds.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-512.png">
+<style>
+*{box-sizing:border-box}html,body,#game{margin:0;width:100%;height:100%;overflow:hidden;background:#173b2a;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;color:white;pointer-events:none}.panel{background:#10251dcc;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px;text-shadow:0 1px 3px #000}
+#top{display:flex;justify-content:space-between;padding:10px;font-size:12px}#mission{position:absolute;top:72px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}
+#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px}
+#base{width:112px;height:112px;border:2px solid #ffffff99;background:#ffffff30;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:46px;height:46px;left:31px;top:31px;background:#ffffffcc;border:2px solid white;border-radius:50%}
+.buttons{display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}
+button{width:62px;height:62px;border-radius:50%;border:2px solid #ffffffbb;background:#173b2add;color:white;font-weight:bold;font-size:11px;touch-action:none}
+#msg{position:absolute;top:45%;width:100%;text-align:center;font-weight:bold;text-shadow:0 2px 5px black}
+#start{position:fixed;inset:0;background:#061a17dd;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;color:white}
+#card{max-width:350px;background:#15382b;border:1px solid #ffffff55;border-radius:20px;padding:24px}
+#card h1{color:#ffdc7a;font-size:27px}#card p{line-height:1.5;font-size:14px}#play{width:auto;height:auto;border-radius:10px;padding:13px 22px;background:#e7b342;color:#17231b;border:0;font-size:14px}#creator-credit{position:absolute;right:16px;bottom:14px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#ffffffb8;text-shadow:0 2px 5px #000;pointer-events:none}
+</style></head><body><div id="game"></div>
+<div id="hud"><div id="top"><div class="panel"><b>🌍 LEGENDS OF FIVE WORLDS</b><br>🪙 Coins: <span id="coins">0</span>　❤️ Health: <span id="health">100</span></div><div class="panel">WORLD <span id="worldNum">1</span> / 5<br><b id="worldName">MYSTERY FOREST</b></div></div>
+<div class="panel" id="mission">🎯 Mission 1: Collect 5 golden coins</div><div id="bossbar" style="display:none;position:absolute;top:112px;left:50%;transform:translateX(-50%);width:min(230px,65vw);background:#241414dd;border:1px solid #ffffff88;border-radius:10px;padding:6px 9px;font-size:11px;text-align:center">👑 FOREST BOSS <div style="height:8px;background:#553333;border-radius:8px;margin-top:5px;overflow:hidden"><div id="bossfill" style="height:100%;width:100%;background:#e34c54"></div></div></div><div id="msg"></div><div id="liveHint" style="display:none;position:absolute;left:50%;bottom:145px;transform:translateX(-50%);width:min(88vw,390px);padding:11px 14px;border-radius:13px;background:#10251deF;border:1px solid #ffdf82;color:#fff;text-align:center;font-size:13px;font-weight:700;line-height:1.4;box-shadow:0 5px 18px #0008;pointer-events:none">Tutorial</div><div style="position:absolute;right:18px;bottom:148px;font-size:10px;color:#fff;text-shadow:0 2px 5px #000;pointer-events:none">↔ DRAG RIGHT SIDE TO ROTATE VIEW</div>
+<button id="settingsBtn" aria-label="Settings" style="position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:12px;font-size:20px;pointer-events:auto;z-index:5">⚙️</button><div id="controls"><div id="base"><div id="knob"></div></div><div class="buttons"><button id="jump">JUMP</button><button id="attack">ATTACK</button><button id="magic">MAGIC</button><button id="bow" style="background:#70451f">🏹 BOW</button><button id="info">INFO</button></div></div></div>
+
+<div id="defeatScreen" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(8,5,12,.94);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px">
+ <div style="max-width:420px">
+  <div style="font-size:clamp(54px,15vw,96px);font-weight:1000;letter-spacing:3px;color:#ff4545;text-shadow:0 5px 0 #641c1c,0 0 25px #ff333388;line-height:1">DEFEAT</div>
+  <div style="font-size:18px;font-weight:800;margin:18px 0 8px">The Forest Boss defeated you!</div>
+  <div style="font-size:14px;opacity:.85;margin-bottom:24px">Your adventure has ended. Try again to save Mystery Forest.</div>
+  <button id="retryGame" style="width:auto;height:auto;border-radius:12px;padding:14px 28px;background:#e7b342;color:#17231b;border:0;font-size:15px;font-weight:900">PLAY AGAIN ↻</button>
+ </div>
+</div>
+
+
+<div id="victoryScreen" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(7,20,13,.95);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px">
+ <div style="max-width:430px">
+  <div style="font-size:clamp(48px,13vw,88px);font-weight:1000;letter-spacing:2px;color:#ffdf62;text-shadow:0 5px 0 #80551b,0 0 28px #ffd84d99;line-height:1">VICTORY!</div>
+  <div id="victoryTitle" style="font-size:21px;font-weight:900;margin:18px 0 8px">MYSTERY FOREST SAVED!</div>
+  <div id="victorySub" style="font-size:16px;color:#b9ffbd;font-weight:800;margin-bottom:12px">🔓 DESERT KINGDOM UNLOCKED</div>
+  <div id="victoryText" style="font-size:14px;opacity:.9;margin-bottom:24px">World cleared! Continue your journey through all five worlds.</div>
+  <button id="nextWorld" style="width:auto;height:auto;border-radius:12px;padding:14px 25px;background:#e7b342;color:#17231b;border:0;font-size:15px;font-weight:900">NEXT WORLD ▶</button>
+  <br><button id="victoryReplay" style="width:auto;height:auto;border-radius:10px;padding:10px 18px;margin-top:12px;background:#294c3a;color:white;border:1px solid #ffffff77;font-size:12px;font-weight:900">REPLAY THIS WORLD ↻</button>
+ </div>
+</div>
+
+
+<div id="settingsPanel" style="display:none;position:fixed;inset:0;z-index:80;background:#06130eeF;color:white;align-items:center;justify-content:center;padding:18px">
+ <div style="width:min(420px,100%);max-height:88vh;overflow:auto;background:#15382b;border:1px solid #ffffff66;border-radius:20px;padding:20px;box-shadow:0 15px 45px #0009">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+   <h2 style="margin:0;color:#ffdc7a">⚙️ GAME SETTINGS</h2>
+   <button id="closeSettings" style="width:38px;height:38px;border-radius:10px">✕</button>
+  </div>
+  <label style="display:block;margin:14px 0 6px;font-size:13px">Game title / logo text</label>
+  <input id="logoInput" maxlength="28" value="LEGENDS OF FIVE WORLDS" style="width:100%;padding:11px;border-radius:9px;border:1px solid #ffffff66;background:#09241b;color:white;font-weight:bold">
+  <label style="display:block;margin:14px 0 6px;font-size:13px">Game theme</label>
+  <select id="themeSelect" style="width:100%;padding:11px;border-radius:9px;background:#09241b;color:white">
+   <option value="forest">Forest Green</option><option value="royal">Royal Gold</option><option value="midnight">Midnight Blue</option>
+  </select>
+  <label style="display:block;margin:14px 0 6px;font-size:13px">Camera sensitivity: <b id="sensitivityValue">1.0×</b></label>
+  <input id="sensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:100%">
+  <label style="display:flex;gap:10px;align-items:center;margin:17px 0;font-size:13px"><input id="tutorialToggle" type="checkbox" checked style="width:18px;height:18px"> Show live tutorial hints</label>
+  <label style="display:block;margin:14px 0 6px;font-size:13px">Hero outfit colour</label>
+  <select id="heroColor" style="width:100%;padding:11px;border-radius:9px;background:#09241b;color:white">
+   <option value="#2876a4">Ocean Blue</option><option value="#b33b38">Crimson Red</option><option value="#6a45a5">Royal Purple</option><option value="#28734b">Forest Green</option><option value="#c28b24">Golden Armour</option>
+  </select>
+  <button id="saveSettings" style="width:100%;height:auto;border-radius:10px;padding:13px;margin-top:20px;background:#e7b342;color:#17231b;border:0;font-size:14px">SAVE SETTINGS</button>
+  <p style="font-size:11px;line-height:1.45;opacity:.75;margin:12px 0 0">These settings change the game inside this browser and are saved on this device. The actual Android app icon can only be changed when the game is packaged as an app.</p>
+ </div>
+</div>
+
+<div id="start"><div id="card"><h1>LEGENDS OF<br>FIVE WORLDS</h1><p><b>MYSTERY FOREST</b><br>Your adventure begins! Explore the forest, collect golden coins and find the glowing portal.</p><p>Complete all five worlds one by one: Mystery Forest, Desert Kingdom, Ice Mountain, Volcano Island and Ancient Kingdom. Defeat each world guardian and reach its portal to unlock the next!</p><button id="play">START ADVENTURE ▶</button></div><div id="creator-credit">Made by Lipun</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{if(!window.THREE){document.getElementById('msg').textContent='Internet connection required to load the 3D engine.';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91d4d2);scene.fog=new THREE.Fog(0x91d4d2,24,65);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f8ff,0x42603a,2));const sun=new THREE.DirectionalLight(0xffedc4,2);sun.position.set(-8,18,10);sun.castShadow=true;scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+mesh(new THREE.PlaneGeometry(100,100),material(0x4d9b51),0,0,0).rotation.x=-Math.PI/2;
+const path=mesh(new THREE.PlaneGeometry(7,70),material(0xb69a68),0,.015,-15);path.rotation.x=-Math.PI/2;
+const hero=new THREE.Group();scene.add(hero);
+function block(w,h,d,c,x,y,z){return mesh(new THREE.BoxGeometry(w,h,d),material(c),x,y,z,hero)}
+block(.58,.68,.34,0x2876a4,0,1.05,0);block(.38,.42,.34,0xd99a69,0,1.62,0);block(.42,.12,.38,0x28332d,0,1.86,0);
+block(.18,.57,.2,0x303d55,-.17,.45,0);block(.18,.57,.2,0x303d55,.17,.45,0);
+block(.2,.14,.28,0x4a3021,-.17,.13,.04);block(.2,.14,.28,0x4a3021,.17,.13,.04);
+block(.22,.55,.22,0x2876a4,-.42,1.08,0);block(.22,.55,.22,0x2876a4,.42,1.08,0);block(.48,.58,.22,0x8c5732,0,1.08,-.28);
+const forestGroup=new THREE.Group();scene.add(forestGroup);
+const trunks=material(0x68452c),greens=[material(0x1e713e),material(0x2b8748),material(0x3b9852)];
+for(let i=0;i<60;i++){let x=(Math.random()-.5)*48,z=-Math.random()*60+10;if(Math.abs(x)<5)x+=x<0?-6:6;let h=2+Math.random()*1.3;mesh(new THREE.CylinderGeometry(.18,.28,h,7),trunks,x,h/2,z,forestGroup);mesh(new THREE.ConeGeometry(1.3,2.8,7),greens[i%3],x,h+1,z,forestGroup)}
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*34,z=-Math.random()*55+8;if(Math.abs(x)<4)x+=x<0?-5:5;mesh(new THREE.DodecahedronGeometry(.4+Math.random()*.4),material(0x788779),x,.35,z,forestGroup)}
+const water=mesh(new THREE.PlaneGeometry(2.5,55),material(0x39a9d2),8,.025,-18,forestGroup);water.rotation.x=-Math.PI/2;
+
+// World 2 environment: Desert Kingdom
+const desertGroup=new THREE.Group();scene.add(desertGroup);desertGroup.visible=false;
+const sandMat=material(0xd9b66c),darkSand=material(0xb98d4b),cactusMat=material(0x34794c),stoneMat=material(0x9a784e),goldStone=material(0xc5a16a);
+for(let i=0;i<34;i++){
+ const x=(Math.random()-.5)*46,z=-Math.random()*62+8;
+ if(Math.abs(x)<5)continue;
+ const dune=mesh(new THREE.SphereGeometry(1,10,8),i%2?sandMat:darkSand,x,-.35,z,desertGroup);
+ dune.scale.set(2.8+Math.random()*2,.55+Math.random()*.45,2.2+Math.random()*2);
+}
+for(let i=0;i<18;i++){
+ const x=(Math.random()-.5)*40,z=-Math.random()*58+7;
+ if(Math.abs(x)<5)continue;
+ const h=1.5+Math.random()*1.4;
+ mesh(new THREE.CylinderGeometry(.22,.3,h,7),cactusMat,x,h/2,z,desertGroup);
+ mesh(new THREE.CylinderGeometry(.13,.16,.85,7),cactusMat,x-.32,h*.62,z,desertGroup);
+ mesh(new THREE.CylinderGeometry(.13,.16,.75,7),cactusMat,x+.3,h*.76,z,desertGroup);
+}
+for(let i=0;i<25;i++){
+ const x=(Math.random()-.5)*38,z=-Math.random()*60+6;
+ if(Math.abs(x)<4.5)continue;
+ const rock=mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.6),stoneMat,x,.25,z,desertGroup);
+ rock.scale.y=.65;
+}
+// Ancient sandstone gate near the boss approach
+const gate=new THREE.Group();gate.position.set(0,0,-31);desertGroup.add(gate);
+mesh(new THREE.BoxGeometry(1,5,1),goldStone,-3,2.5,0,gate);
+mesh(new THREE.BoxGeometry(1,5,1),goldStone,3,2.5,0,gate);
+mesh(new THREE.BoxGeometry(7,1,1.2),goldStone,0,5,0,gate);
+mesh(new THREE.BoxGeometry(3.5,.35,1.35),stoneMat,0,4.25,0,gate);
+// Pyramid landmark behind the portal
+const pyramid=mesh(new THREE.ConeGeometry(5,7,4),goldStone,0,3.3,-61,desertGroup);
+pyramid.rotation.y=Math.PI/4;
+
+
+// Extra enemies for Worlds 3-5, plus cartoon flying dragons.
+const extraEnemies=[];
+const projectiles=[];
+function makeDragon(color=0x4d9b66,scale=1){
+ const d=new THREE.Group();
+ const body=mesh(new THREE.SphereGeometry(.72,14,12),material(color),0,0,0,d);
+ body.scale.set(1.35,.78,1.8);
+ const neck=mesh(new THREE.CylinderGeometry(.22,.34,1.0,10),material(color),0,.38,.78,d);neck.rotation.x=-.65;
+ const head=mesh(new THREE.SphereGeometry(.42,12,10),material(color),0,.72,1.2,d);
+ mesh(new THREE.ConeGeometry(.13,.55,8),material(color),-.22,1.08,1.22,d).rotation.z=.5;
+ mesh(new THREE.ConeGeometry(.13,.55,8),material(color),.22,1.08,1.22,d).rotation.z=-.5;
+ const wingMat=material(color);
+ const left=mesh(new THREE.BoxGeometry(1.8,.12,1.0),wingMat,-1.05,.45,-.1,d);left.rotation.z=-.42;
+ const right=mesh(new THREE.BoxGeometry(1.8,.12,1.0),wingMat,1.05,.45,-.1,d);right.rotation.z=.42;
+ mesh(new THREE.ConeGeometry(.18,.9,8),material(0x3a2830),0,-.05,-1.28,d).rotation.x=-1.1;
+ d.userData.wings=[left,right];d.scale.setScalar(scale);
+ return d;
+}
+function spawnWorldEnemies(){
+ extraEnemies.forEach(e=>scene.remove(e.group));extraEnemies.length=0;
+ const configs=currentWorld===2?[
+  {x:-5,z:-20,c:0x6e9dc5},{x:5,z:-27,c:0x82b5d6},{x:-4,z:-34,c:0x597fa8},{x:4,z:-42,c:0x9acbe0}
+ ]:currentWorld===3?[
+  {x:-5,z:-17,c:0xb65b36,dragon:true},{x:5,z:-23,c:0xd07837,dragon:true},{x:-5,z:-30,c:0x7a4237},{x:5,z:-36,c:0xc45a32,dragon:true},{x:0,z:-43,c:0x9d492f,dragon:true}
+ ]:currentWorld===4?[
+  {x:-6,z:-16,c:0x4c8c50,dragon:true},{x:6,z:-21,c:0x9b733e,dragon:true},{x:-5,z:-28,c:0x6d9c52,dragon:true},{x:5,z:-34,c:0x94713e,dragon:true},{x:-4,z:-41,c:0x638c4c,dragon:true},{x:4,z:-45,c:0xb18a48,dragon:true}
+ ]:[];
+ configs.forEach((cfg,i)=>{
+  let g;
+  if(cfg.dragon){g=makeDragon(cfg.c,.72);g.position.set(cfg.x,2.5,cfg.z);}
+  else {g=goblin.clone(true);g.scale.setScalar(.85);g.traverse(o=>{if(o.isMesh)o.material=o.material.clone();});g.traverse(o=>{if(o.isMesh)o.material.color.setHex(cfg.c);});g.position.set(cfg.x,0,cfg.z);}
+  scene.add(g);g.visible=true;
+  extraEnemies.push({group:g,hp:currentWorld===4?3:2,maxHp:currentWorld===4?3:2,active:true,hitCooldown:0,dragon:!!cfg.dragon,phase:i});
+ });
+}
+function fireArrow(){
+ if(!state.started||currentWorld<2)return;
+ if(state.arrowCooldown>0)return;
+ state.arrowCooldown=.45;
+ const start=hero.position.clone();start.y+=1.35;
+ // Aim toward the closest active enemy; if none is close, shoot in the hero's facing direction.
+ let targets=[];
+ if(boss.userData.active)targets.push({p:boss.position,kind:'boss'});
+ if(goblin.userData.active)targets.push({p:goblin.position,kind:'goblin'});
+ extraEnemies.forEach((e,i)=>{if(e.active)targets.push({p:e.group.position,kind:'extra',index:i});});
+ targets.sort((a,b)=>start.distanceTo(a.p)-start.distanceTo(b.p));
+ let dir;
+ if(targets.length&&start.distanceTo(targets[0].p)<24)dir=targets[0].p.clone().sub(start).normalize();
+ else dir=new THREE.Vector3(Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)).normalize();
+ const arrow=mesh(new THREE.CylinderGeometry(.035,.035,.9,6),material(0xf0d49a),start.x,start.y,start.z);
+ arrow.rotation.z=Math.PI/2;arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+ projectiles.push({mesh:arrow,dir:dir.clone(),life:0});
+ say('🏹 Arrow fired!');
+}
+function updateArrows(dt){
+ for(let i=projectiles.length-1;i>=0;i--){
+  const a=projectiles[i];a.life+=dt;a.mesh.position.addScaledVector(a.dir,22*dt);
+  let hit=false;
+  if(boss.userData.active&&a.mesh.position.distanceTo((currentWorld>=3?finalDragon.position:boss.position).clone().add(new THREE.Vector3(0,currentWorld>=3?0:1.1,0)))< (currentWorld>=3?6.5:2.5)){
+    hitBoss();hit=true;
+  } else if(goblin.userData.active&&a.mesh.position.distanceTo(goblin.position.clone().add(new THREE.Vector3(0,1,0)))<1.6){
+    defeatGoblin();hit=true;
+  } else {
+    for(let j=0;j<extraEnemies.length;j++){
+      const e=extraEnemies[j];if(e.active&&a.mesh.position.distanceTo(e.group.position.clone().add(new THREE.Vector3(0,e.dragon?1.4:1,0)))<(e.dragon?1.9:1.5)){
+       e.hp--;if(e.hp<=0){e.active=false;e.group.visible=false;state.coins+=2;document.getElementById('coins').textContent=state.coins;say('🎯 Enemy defeated! +2 coins');}
+       else say('🏹 Hit! '+e.hp+' more hits');hit=true;break;
+      }
+    }
+  }
+  if(hit||a.life>2.2){scene.remove(a.mesh);projectiles.splice(i,1);}
+ }
+}
+function defeatGoblin(){
+ goblin.userData.active=false;goblin.visible=false;state.coins+=3;tutorialStage=3;
+ document.getElementById('coins').textContent=state.coins;
+ document.getElementById('mission').textContent='👑 Find and defeat the world guardian';
+ say('Enemy defeated! +3 coins');
+}
+function hitBoss(){
+ if(!boss.userData.active)return;
+ boss.userData.hp--;document.getElementById('bossbar').style.display='block';
+ document.getElementById('bossfill').style.width=(boss.userData.hp/boss.userData.maxHp*100)+'%';
+ if(boss.userData.hp<=0){
+  boss.userData.active=false;boss.visible=false;if(currentWorld>=3)finalDragon.visible=false;state.coins+=8;tutorialStage=6;
+  document.getElementById('coins').textContent=state.coins;
+  document.getElementById('bossbar').style.display='none';
+  document.getElementById('mission').textContent='✅ Mission: Reach the glowing portal';
+  liveHint('✨ Guardian defeated! Follow the path to the glowing portal.');
+  say('👑 Boss defeated! +8 bonus coins');
+ }else say('⚔️ Boss hit! '+boss.userData.hp+' hits left');
+}
+
+const coins=[];for(let i=0;i<8;i++){let c=mesh(new THREE.TorusGeometry(.34,.11,8,18),material(0xffd34e),(i%2?2.3:-2.3),1.05,-5-i*5.7);c.rotation.x=Math.PI/2;coins.push(c)}
+
+// Cute cartoon goblin enemy
+const goblin=new THREE.Group();goblin.position.set(3,0,-15);scene.add(goblin);
+const goblinGreen=material(0x67c85a),goblinDark=material(0x315c35),goblinEye=material(0x17251b);
+function gobPart(g,m,x,y,z){return mesh(g,m,x,y,z,goblin);}
+gobPart(new THREE.SphereGeometry(.48,14,12),goblinGreen,0,.78,0);
+gobPart(new THREE.SphereGeometry(.42,14,12),goblinGreen,0,1.42,.08);
+gobPart(new THREE.ConeGeometry(.17,.42,8),goblinGreen,-.48,1.48,.02).rotation.z=1.1;
+gobPart(new THREE.ConeGeometry(.17,.42,8),goblinGreen,.48,1.48,.02).rotation.z=-1.1;
+gobPart(new THREE.SphereGeometry(.07,8,8),goblinEye,-.15,1.48,.43);
+gobPart(new THREE.SphereGeometry(.07,8,8),goblinEye,.15,1.48,.43);
+gobPart(new THREE.BoxGeometry(.22,.07,.06),material(0xffe6a0),0,1.25,.45);
+gobPart(new THREE.BoxGeometry(.18,.48,.2),goblinDark,-.22,.28,0);
+gobPart(new THREE.BoxGeometry(.18,.48,.2),goblinDark,.22,.28,0);
+gobPart(new THREE.BoxGeometry(.16,.48,.18),goblinGreen,-.53,.85,0);
+gobPart(new THREE.BoxGeometry(.16,.48,.18),goblinGreen,.53,.85,0);
+
+goblin.userData={active:true,hitCooldown:0};
+// Forest Boss: a larger, tougher goblin guarding the portal route
+const boss=goblin.clone(true);
+boss.position.set(-2,0,-38);boss.scale.set(1.65,1.65,1.65);scene.add(boss);
+boss.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(0x8d4bc2);}});
+boss.userData={active:true,hp:4,maxHp:4,hitCooldown:0};
+
+
+
+const finalDragon=makeDragon(0x713b9b,3.5);
+finalDragon.position.set(0,7,-38);scene.add(finalDragon);finalDragon.visible=false;
+
+const portal=new THREE.Group();portal.position.set(0,1.8,-51);scene.add(portal);mesh(new THREE.TorusGeometry(1.5,.22,12,32),material(0x9165ed),0,0,0,portal);
+const inner=mesh(new THREE.CircleGeometry(1.34,32),new THREE.MeshBasicMaterial({color:0x7650dc,transparent:true,opacity:.4,side:THREE.DoubleSide}),0,0,0,portal);
+const worlds=[
+ {name:'MYSTERY FOREST',ground:0x4d9b51,sky:0x91d4d2,fog:0x91d4d2,boss:0x8d4bc2,bossName:'Forest Boss'},
+ {name:'DESERT KINGDOM',ground:0xc9a45d,sky:0xf2c47a,fog:0xe9bd70,boss:0xc65b37,bossName:'Desert Guardian'},
+ {name:'ICE MOUNTAIN',ground:0xb8d9e8,sky:0x9ec9ed,fog:0xa8d2ed,boss:0x4c91cf,bossName:'Frost Guardian'},
+ {name:'VOLCANO ISLAND',ground:0x57413d,sky:0xe58a55,fog:0x9b5544,boss:0xd34b32,bossName:'Volcano Dragon'},
+ {name:'ANCIENT KINGDOM',ground:0xb5a77d,sky:0xc6b9a0,fog:0xb5a88f,boss:0xd0a52f,bossName:'GIANT SKY DRAGON'}
+];
+let currentWorld=0;
+const state={started:false,gameOver:false,levelComplete:false,coins:0,vy:0,ground:true,health:100,attackCooldown:0,arrowCooldown:0};let joy={x:0,y:0},active=false;
+const base=document.getElementById('base'),knob=document.getElementById('knob');
+/* Right-side touch drag rotates the 3D camera around the adventurer. */
+let cameraYaw=0, cameraPitch=0.22, cameraDragging=false, cameraPointer=null, prevPointerX=0, prevPointerY=0;
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.clientX > innerWidth*0.42){cameraDragging=true;cameraPointer=e.pointerId;prevPointerX=e.clientX;prevPointerY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(cameraDragging && e.pointerId===cameraPointer){
+    const dx=e.clientX-prevPointerX, dy=e.clientY-prevPointerY;
+    cameraYaw -= dx*0.008*cameraSensitivity;
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy*0.004*cameraSensitivity,-0.12,0.72);
+    prevPointerX=e.clientX;prevPointerY=e.clientY;
+  }
+});
+function stopCameraDrag(){cameraDragging=false;cameraPointer=null;}
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);
+renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+function moveJoy(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=33;if(len>max){dx*=max/len;dy*=max/len}knob.style.left=(31+dx)+'px';knob.style.top=(31+dy)+'px';joy={x:dx/max,y:dy/max}}
+base.onpointerdown=e=>{active=true;base.setPointerCapture(e.pointerId);moveJoy(e)};base.onpointermove=e=>{if(active)moveJoy(e)};base.onpointerup=base.onpointercancel=()=>{active=false;joy={x:0,y:0};knob.style.left='31px';knob.style.top='31px'};
+function say(t){let m=document.getElementById('msg');m.textContent=t;setTimeout(()=>m.textContent='',1800)}
+function endGame(){
+ if(state.gameOver||state.levelComplete)return;
+ state.gameOver=true;state.started=false;
+ document.getElementById('liveHint').style.display='none';
+ document.getElementById('defeatScreen').style.display='flex';
+}
+function winGame(){
+ if(state.gameOver||state.levelComplete)return;
+ state.levelComplete=true;state.started=false;
+ document.getElementById('liveHint').style.display='none';
+ document.getElementById('bossbar').style.display='none';
+ const w=worlds[currentWorld];
+ document.getElementById('victoryTitle').textContent=w.name+' SAVED!';
+ if(currentWorld<4){
+   document.getElementById('victorySub').textContent='🔓 '+worlds[currentWorld+1].name+' UNLOCKED';
+   document.getElementById('victoryText').textContent='World '+(currentWorld+1)+' of 5 complete! Continue to the next world.';
+   document.getElementById('nextWorld').style.display='inline-block';
+ }else{
+   document.getElementById('victorySub').textContent='🏆 ALL FIVE WORLDS COMPLETED!';
+   document.getElementById('victoryText').textContent='You saved every world and defeated the final enemy. You are the Legend of Five Worlds!';
+   document.getElementById('nextWorld').style.display='none';
+ }
+ document.getElementById('victoryScreen').style.display='flex';
+}
+function applyWorldTheme(){
+ const w=worlds[currentWorld];
+ scene.background.setHex(w.sky);scene.fog.color.setHex(w.fog);
+ scene.children.forEach(o=>{
+   if(o.isMesh && o.geometry && o.geometry.type==='PlaneGeometry' && o.position.y===0 && o.position.z===0) o.material.color.setHex(w.ground);
+ });
+ document.getElementById('worldNum').textContent=String(currentWorld+1);
+ document.getElementById('worldName').textContent=w.name;
+ const startTitle=document.querySelector('#card p b');
+ if(startTitle)startTitle.textContent=w.name;
+ const startDesc=document.querySelector('#card p');
+ if(startDesc)startDesc.innerHTML='<b>'+w.name+'</b><br>'+(currentWorld===1?'Cross the burning sands, defeat the Desert Raider and challenge the Desert Guardian!':currentWorld===2?'Fight waves of Ice Creatures. Use the new BOW button!':currentWorld===3?'Face more enemies and flying Volcano Dragons!':currentWorld===4?'Battle dragon squads and the enormous flying Giant Sky Dragon!':'Your adventure begins! Explore the world, collect golden coins and find the glowing portal.');
+ document.getElementById('mission').textContent=currentWorld===1?'🏜️ Mission 1: Collect 5 desert coins':'🎯 Mission 1: Collect 5 golden coins';
+ boss.traverse(o=>{if(o.isMesh)o.material.color.setHex(w.boss);});
+ if(currentWorld>=2){
+   document.getElementById('bow').style.display='block';
+   forestGroup.visible=false;desertGroup.visible=false;
+   goblin.visible=currentWorld===2;
+   boss.visible=currentWorld<3;
+   if(currentWorld>=3){finalDragon.visible=true;finalDragon.scale.setScalar(currentWorld===4?3.5:2.35);boss.userData.active=true;boss.userData.hp=14;boss.userData.maxHp=14;boss.position.set(0,7,-38);document.getElementById('bossbar').firstChild.textContent='🐉 GIANT SKY DRAGON ';}
+   else {finalDragon.visible=false;boss.userData.maxHp=currentWorld===3?10:8;boss.userData.hp=boss.userData.maxHp;document.getElementById('bossbar').firstChild.textContent='🐉 '+worlds[currentWorld].bossName+' ';}
+   spawnWorldEnemies();
+ }else{
+   document.getElementById('bow').style.display='none';finalDragon.visible=false;
+ }
+ if(currentWorld===1){
+   goblin.traverse(o=>{if(o.isMesh)o.material.color.setHex(0xc58b45);});
+   boss.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x9f4b32);});
+   forestGroup.visible=false;desertGroup.visible=true;
+ }else{
+   forestGroup.visible=true;desertGroup.visible=false;
+   goblin.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x67c85a);});
+   boss.traverse(o=>{if(o.isMesh)o.material.color.setHex(w.boss);});
+ }
+ document.getElementById('bossbar').firstChild.textContent='👑 '+w.bossName+' ';
+}
+function startNextWorld(){
+ if(currentWorld>=4)return;
+ currentWorld++;
+ applyWorldTheme();
+ resetGame();
+ document.getElementById('start').style.display='flex';
+ state.started=false;
+}
+function resetGame(){
+ state.started=false;state.gameOver=false;state.levelComplete=false;state.coins=0;state.health=100;state.vy=0;state.ground=true;state.attackCooldown=0;
+ hero.position.set(0,0,8);hero.rotation.set(0,0,0);state.arrowCooldown=0;
+ goblin.visible=currentWorld<=2;goblin.userData.active=currentWorld<=2;goblin.userData.hitCooldown=0;goblin.position.set(currentWorld===1?-3:3,0,-15);
+ boss.visible=currentWorld<3;boss.userData.active=true;boss.userData.maxHp=currentWorld===2?8:currentWorld===3?10:currentWorld===4?14:4;boss.userData.hp=boss.userData.maxHp;boss.userData.hitCooldown=0;boss.position.set(currentWorld===1?2:-2,0,-38);
+ finalDragon.visible=currentWorld===4;if(currentWorld>=3){boss.position.set(0,currentWorld===4?7:5,-38);boss.userData.hp=14;boss.userData.maxHp=14;document.getElementById('bossbar').firstChild.textContent='🐉 GIANT SKY DRAGON ';}
+ spawnWorldEnemies();projectiles.forEach(a=>scene.remove(a.mesh));projectiles.length=0;
+ coins.forEach((c,i)=>{c.position.set((i%2?2.5:-2.5),1.05,-5-i*5.7);});
+ coins.forEach(c=>c.visible=true);
+ document.getElementById('coins').textContent='0';document.getElementById('health').textContent='100';
+ document.getElementById('mission').textContent=currentWorld>=2?'🎯 Mission 1: Defeat the enemies and collect 5 coins':'🎯 Mission 1: Collect 5 golden coins';
+ document.getElementById('bossbar').style.display='none';document.getElementById('bossfill').style.width='100%';
+ document.getElementById('defeatScreen').style.display='none';document.getElementById('victoryScreen').style.display='none';document.getElementById('start').style.display='none';
+ tutorialStage=0;
+ const intro=currentWorld===2?'Welcome to Ice Mountain! Many enemies guard this frozen path. Your BOW is ready!':
+ currentWorld===3?'Welcome to Volcano Island! Watch out for flying dragons and use your BOW!':
+ currentWorld===4?'Final World! Dragons are everywhere. Use your BOW to fight the GIANT SKY DRAGON!':
+ currentWorld===1?'Welcome to Desert Kingdom! Use the LEFT JOYSTICK to cross the sandy path.':'Go ahead! Use the LEFT JOYSTICK to move your hero through the forest.';
+ liveHint(intro);state.started=true;
+}
+let tutorialStage=0;
+
+let cameraSensitivity=1, tutorialsEnabled=true;
+const gameTitleEl=document.querySelector('#top .panel b');
+function applySavedSettings(){
+ const saved=JSON.parse(localStorage.getItem('fiveWorldsSettings')||'{}');
+ if(saved.title){document.getElementById('logoInput').value=saved.title;gameTitleEl.textContent='🌍 '+saved.title;}
+ if(saved.theme){document.getElementById('themeSelect').value=saved.theme;applyUiTheme(saved.theme);}
+ if(saved.sensitivity){cameraSensitivity=Number(saved.sensitivity);document.getElementById('sensitivity').value=cameraSensitivity;document.getElementById('sensitivityValue').textContent=cameraSensitivity.toFixed(1)+'×';}
+ if(saved.tutorials!==undefined){tutorialsEnabled=!!saved.tutorials;document.getElementById('tutorialToggle').checked=tutorialsEnabled;}
+ if(saved.heroColor){document.getElementById('heroColor').value=saved.heroColor;setHeroColor(saved.heroColor);}
+}
+function applyUiTheme(theme){
+ const colors={forest:['#15382b','#e7b342'],royal:['#3b2a13','#f5c542'],midnight:['#142744','#62c7ff']};
+ const c=colors[theme]||colors.forest;
+ document.getElementById('settingsPanel').querySelector('div').style.background=c[0];
+ document.getElementById('settingsPanel').querySelector('h2').style.color=c[1];
+ document.getElementById('saveSettings').style.background=c[1];
+ document.querySelectorAll('#top .panel,.panel#mission').forEach(el=>el.style.background=c[0]+'dd');
+}
+function setHeroColor(hex){
+ hero.traverse(o=>{
+  if(o.isMesh && o.material && o.material.color && o.material.color.getHex()===0x2876a4)o.material.color.set(hex);
+ });
+}
+document.getElementById('settingsBtn').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='flex';});
+document.getElementById('closeSettings').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='none';});
+document.getElementById('sensitivity').addEventListener('input',e=>{cameraSensitivity=Number(e.target.value);document.getElementById('sensitivityValue').textContent=cameraSensitivity.toFixed(1)+'×';});
+document.getElementById('saveSettings').addEventListener('click',()=>{
+ const settings={title:document.getElementById('logoInput').value.trim()||'LEGENDS OF FIVE WORLDS',theme:document.getElementById('themeSelect').value,sensitivity:cameraSensitivity,tutorials:document.getElementById('tutorialToggle').checked,heroColor:document.getElementById('heroColor').value};
+ tutorialsEnabled=settings.tutorials;
+ gameTitleEl.textContent='🌍 '+settings.title;
+ applyUiTheme(settings.theme);setHeroColor(settings.heroColor);
+ localStorage.setItem('fiveWorldsSettings',JSON.stringify(settings));
+ document.getElementById('settingsPanel').style.display='none';
+});
+document.getElementById('heroColor').addEventListener('change',e=>setHeroColor(e.target.value));
+applySavedSettings();
+function liveHint(t){const el=document.getElementById('liveHint');if(!tutorialsEnabled){el.style.display='none';return;}el.textContent='💡 '+t;el.style.display='block';}
+
+function hideLiveHint(){document.getElementById('liveHint').style.display='none';}
+document.getElementById('retryGame').onclick=resetGame;
+document.getElementById('victoryReplay').onclick=resetGame;
+document.getElementById('nextWorld').onclick=startNextWorld;
+document.getElementById('play').onclick=()=>{applyWorldTheme();document.getElementById('start').style.display='none';state.started=true;liveHint(currentWorld===1?'Welcome to Desert Kingdom! Use the LEFT JOYSTICK to cross the sandy path.':'Go ahead! Use the LEFT JOYSTICK to move your hero through the forest.');say('Adventure started!')};
+document.getElementById('jump').onclick=()=>{if(state.ground){state.vy=7.5;state.ground=false}};
+document.getElementById('attack').onclick=()=>{
+ if(!state.started||state.attackCooldown>0)return;state.attackCooldown=.55;
+ if(boss.userData.active&&hero.position.distanceTo(boss.position)<(currentWorld>=3?8:3.7)){hitBoss();return;}
+ if(goblin.userData.active&&hero.position.distanceTo(goblin.position)<3.1){defeatGoblin();return;}
+ let target=extraEnemies.find(e=>e.active&&hero.position.distanceTo(e.group.position)<3.2);
+ if(target){target.hp--;if(target.hp<=0){target.active=false;target.group.visible=false;state.coins+=2;document.getElementById('coins').textContent=state.coins;say('Enemy defeated! +2 coins');}else say('Enemy hit! '+target.hp+' more hits');}
+ else say('Move closer or use your BOW!');
+};
+document.getElementById('bow').onclick=fireArrow;
+document.getElementById('magic').onclick=()=>say('✨ Magic energy released!');document.getElementById('info').onclick=()=>say('Collect 5 coins, then reach the glowing portal.');
+let keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;
+if(state.started){state.arrowCooldown=Math.max(0,state.arrowCooldown-dt);updateArrows(dt);if(currentWorld>=2){extraEnemies.forEach(e=>{if(!e.active)return;const dx=hero.position.x-e.group.position.x,dz=hero.position.z-e.group.position.z,dist=Math.hypot(dx,dz);if(e.dragon){e.group.position.y=2.2+Math.sin(now*.003+e.phase)*.55;e.group.rotation.z=Math.sin(now*.006+e.phase)*.12;e.group.userData.wings.forEach((w,j)=>w.rotation.z=(j===0?-1:1)*(.35+Math.sin(now*.012+e.phase)*.3));}if(dist>2.2&&dist<14){e.group.position.x+=dx/dist*dt*(e.dragon?1.1:.8);e.group.position.z+=dz/dist*dt*(e.dragon?1.1:.8);}if(dist<2.2&&e.hitCooldown<=0){state.health=Math.max(0,state.health-5);document.getElementById('health').textContent=state.health;e.hitCooldown=1.1;if(state.health<=0)endGame();}e.hitCooldown=Math.max(0,e.hitCooldown-dt);});if(currentWorld>=3&&finalDragon.visible){finalDragon.position.x=Math.sin(now*.0007)*3.5;finalDragon.position.y=7+Math.sin(now*.0018)*1.1;finalDragon.position.z=-38+Math.sin(now*.0005)*2;finalDragon.userData.wings.forEach((w,j)=>w.rotation.z=(j===0?-1:1)*(.45+Math.sin(now*.012)*.35));}}let x=joy.x||((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)),z=joy.y||((keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));hero.position.x=THREE.MathUtils.clamp(hero.position.x+x*5*dt,-14,14);hero.position.z=THREE.MathUtils.clamp(hero.position.z+z*5*dt,-58,8);
+if(Math.abs(x)+Math.abs(z)>.05)hero.rotation.y=Math.atan2(x,z)+Math.PI;state.vy-=18*dt;hero.position.y+=state.vy*dt;if(hero.position.y<=0){hero.position.y=0;state.vy=0;state.ground=true}
+coins.forEach(c=>{if(c.visible){c.rotation.z+=dt*2;c.position.y=1.05+Math.sin(now*.002)*.13;if(hero.position.distanceTo(c.position)<1.25){c.visible=false;state.coins++;document.getElementById('coins').textContent=state.coins;say('🪙 Coin collected!');if(state.coins>=5)document.getElementById('mission').textContent=currentWorld===1?'⚔️ Mission 2: Defeat the Desert Raider':'🎯 Mission 2: Defeat the goblin'}}});
+if(hero.position.distanceTo(portal.position)<2.3&&state.coins>=5&&!boss.userData.active&&extraEnemies.every(e=>!e.active)){document.getElementById('mission').textContent=worlds[currentWorld].name+' cleared!';winGame();}}
+if(state.started&&tutorialStage===0&&hero.position.z < -7){
+ tutorialStage=1;liveHint(currentWorld===1?'🏜️ A Desert Raider appeared! Move closer using the LEFT JOYSTICK.':'👹 A Goblin appeared! Move closer using the LEFT JOYSTICK.'); 
+}
+if(state.started&&goblin.userData.active){
+ const dx=hero.position.x-goblin.position.x,dz=hero.position.z-goblin.position.z,dist=Math.hypot(dx,dz);
+ if(dist<3.2&&tutorialStage<2){tutorialStage=2;liveHint(currentWorld===1?'⚔️ Desert Raider is close! Tap ATTACK to defeat it.':'⚔️ Goblin is close! Go ahead and tap the ATTACK button (right side) to defeat it.');}
+ if(dist>=3.2&&dist<9&&tutorialStage===1){liveHint('➡️ Keep moving closer to the Goblin with the LEFT JOYSTICK.');}
+ if(dist>1.35&&dist<11){goblin.position.x+=(dx/dist)*1.2*dt;goblin.position.z+=(dz/dist)*1.2*dt;goblin.rotation.y=Math.atan2(dx,dz);}
+ else if(dist<=1.35&&goblin.userData.hitCooldown<=0){
+   state.health=Math.max(0,state.health-8);document.getElementById('health').textContent=state.health;
+   goblin.userData.hitCooldown=1.3;say('👹 Goblin bumped you! Health -8');if(state.health<=0)endGame();
+ }
+ goblin.userData.hitCooldown=Math.max(0,goblin.userData.hitCooldown-dt);
+ goblin.position.y=Math.abs(Math.sin(now*.004))*.07;
+}
+if(state.started&&boss.userData.active&&hero.position.z < -25&&tutorialStage<4){
+ tutorialStage=4;liveHint(currentWorld===1?'👑 The Desert Guardian is ahead! Cross the sandstone gate and move toward it.':'👑 The Forest Boss is ahead! Move toward it with the LEFT JOYSTICK.'); 
+}
+if(state.started&&boss.userData.active){
+ const bx=hero.position.x-boss.position.x,bz=hero.position.z-boss.position.z,bd=Math.hypot(bx,bz);
+ if(bd<4.2&&tutorialStage<5){tutorialStage=5;liveHint(currentWorld===1?'🔥 DESERT GUARDIAN BATTLE! Stand close and tap ATTACK until its health bar is empty.':'🔥 BOSS BATTLE! Stand close, then tap ATTACK repeatedly until the boss health bar is empty.');}
+ if(bd>=4.2&&bd<12&&tutorialStage===4){liveHint('➡️ Keep moving toward the Boss. Get close to attack!');}
+ if(bd>2.0&&bd<14){boss.position.x+=(bx/bd)*.9*dt;boss.position.z+=(bz/bd)*.9*dt;boss.rotation.y=Math.atan2(bx,bz);}
+ else if(bd<=2.0&&boss.userData.hitCooldown<=0){
+   state.health=Math.max(0,state.health-12);document.getElementById('health').textContent=state.health;
+   boss.userData.hitCooldown=1.5;say('👑 Forest Boss hit you! Health -12');if(state.health<=0)endGame();
+ }
+ boss.userData.hitCooldown=Math.max(0,boss.userData.hitCooldown-dt);
+ boss.position.y=Math.abs(Math.sin(now*.003))*.05;
+ if(bd<13)document.getElementById('bossbar').style.display='block';
+}
+state.attackCooldown=Math.max(0,state.attackCooldown-dt);
+const targetY=hero.position.y+1.05;
+const orbitDistance=8.8;
+const horizontal=orbitDistance*Math.cos(cameraPitch);
+camera.position.set(
+  hero.position.x + Math.sin(cameraYaw)*horizontal,
+  targetY + orbitDistance*Math.sin(cameraPitch),
+  hero.position.z + Math.cos(cameraYaw)*horizontal
+);
+camera.lookAt(hero.position.x,targetY,hero.position.z);portal.rotation.z+=dt*.4;renderer.render(scene,camera)}
+requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(err => console.log("SW registration:", err))); }</script>
+</body></html>
